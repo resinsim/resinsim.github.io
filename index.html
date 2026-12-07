@@ -1,12 +1,729 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ResinSim</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f5efe5">
+<title>Resin</title>
+<meta name="description" content="Resin: modeling robotic manipulation with strongly coupled frictional dynamics of articulated rigid and deformable bodies.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23273440'/%3E%3Cpath d='M11 27c4-9 14-9 18 0M14 21c2-6 10-6 12 0' fill='none' stroke='%23f6f5f1' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..700&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<style>
+  :root { --bg:#f5efe5; --paper:#fffdf9; --ink:#273440; --text:#40383e; --muted:#697887; --line:#ddd6cb; --accent:#1f8f73; --accent-ink:#0b5e4a; }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 76px; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: Inter, Arial, Helvetica, sans-serif; -webkit-font-smoothing: antialiased; }
+  a { color: inherit; text-decoration: none; }
+  img, video { display: block; max-width: 100%; height: auto; }
+  h1, h2, h3, p, figure { margin: 0; }
+  em { font-family: Georgia, "Times New Roman", serif; font-weight: 400; }
+
+  .nav { position: fixed; inset: 0 0 auto; z-index: 30; height: 76px; padding: 0 4%; display: flex; align-items: center; justify-content: space-between; gap: 24px;
+         color: #fff; border-bottom: 1px solid transparent; transition: background .3s, color .3s, border-color .3s; }
+  .nav.solid { background: rgba(245,239,229,.94); color: var(--ink); border-color: var(--line); backdrop-filter: blur(14px); }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+  .brand b { font-size: 25px; letter-spacing: -1.2px; }
+  .brand span { font-size: 11px; line-height: 1.4; width: 130px; border-left: 1px solid currentColor; padding-left: 12px; margin-left: 6px; opacity: .8; }
+  .chapters { display: flex; gap: 20px; font-size: 13.5px; }
+  .chapters a { padding: 6px 0; border-bottom: 1px solid transparent; opacity: .9; }
+  .chapters a.on { border-color: currentColor; opacity: 1; }
+  .nav .paper { font-size: 14px; border-bottom: 1px solid currentColor; padding-bottom: 2px; white-space: nowrap; }
+
+  .hero { position: relative; height: 100svh; min-height: 620px; overflow: hidden; color: #fff; background: #1b1d20; }
+  .hero video { position: absolute; inset: 0; width: 100%; height: 100% !important; object-fit: cover; }
+  .hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.34) 0%, rgba(0,0,0,0) 20%, rgba(0,0,0,0) 36%, rgba(0,0,0,.56) 72%, rgba(0,0,0,.3) 84%, rgba(0,0,0,0) 100%); }
+  .hero::before { content: ""; position: absolute; inset: auto 0 0; z-index: 1; pointer-events: none; height: calc(18svh + var(--edge, 0) * 40svh);
+                  background: linear-gradient(180deg, rgba(255,253,249,0) 0%, rgba(255,253,249,.04) 18%, rgba(255,253,249,.2) 40%, rgba(255,253,249,.55) 64%, rgba(255,253,249,.86) 83%, #fffdf9 100%); }
+  .hero-copy { position: absolute; left: 4%; right: 4%; bottom: 21svh; z-index: 2; max-width: 1060px; }
+  .hero h1 { font-weight: 500; font-size: clamp(30px, 3.7vw, 56px); line-height: 1.1; letter-spacing: -.035em; text-shadow: 0 2px 24px rgba(0,0,0,.25); }
+  .hero .by { display: flex; align-items: flex-end; gap: 28px; margin-top: 26px; }
+  .hero .authors { font-size: 17px; line-height: 1.6; opacity: .94; }
+  .hero .authors small { display: block; font-size: 13px; opacity: .8; }
+  .thumb { display: flex; flex-direction: column; gap: 8px; font-size: 12.5px; opacity: .95; }
+  .thumb img { width: 62px; height: auto; border-radius: 2px; box-shadow: 0 6px 22px rgba(0,0,0,.35); transition: transform .25s; }
+  .thumb:hover img { transform: translateY(-3px); }
+  .hero .caption { position: absolute; left: 4%; bottom: 4svh; z-index: 2; font-size: 12.5px; color: var(--muted); opacity: .9; }
+
+  .section { padding: clamp(96px, 13svh, 160px) 8%; background: var(--paper); color: var(--text); }
+  .section.alt, .cinema { background: linear-gradient(180deg, var(--paper) 0, var(--bg) clamp(120px, 16svh, 200px), var(--bg) calc(100% - clamp(120px, 16svh, 200px)), var(--paper) 100%); }
+  #citation.section.alt { background: linear-gradient(180deg, var(--paper) 0, var(--bg) clamp(120px, 16svh, 200px)); }
+  .inner { max-width: 1400px; margin: 0 auto; }
+  h2 { font-size: clamp(28px, 2.8vw, 42px); font-weight: 400; line-height: 1.2; letter-spacing: -.03em; color: var(--ink); margin-bottom: 14px; }
+  .kick { font-size: 13px; letter-spacing: .02em; color: var(--muted); margin-bottom: 20px; }
+  .body { font-size: 17px; line-height: 1.7; color: var(--text); max-width: 760px; }
+  .body + .body { margin-top: 14px; }
+
+  .intro { display: grid; grid-template-columns: 1fr 2.2fr; gap: 70px; align-items: start; }
+  .intro .label { font-size: 13px; color: var(--muted); padding-top: 10px; }
+  .lead { font-size: clamp(21px, 1.9vw, 27px); line-height: 1.5; letter-spacing: -.02em; color: var(--ink); }
+  .lead strong { font-weight: 600; }
+  .abstract { margin-top: 26px; font-size: 15.5px; line-height: 1.75; color: var(--muted); max-width: 900px; }
+  .cards { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-top: 44px; }
+  .card { --cbg: #eef1ec; --cink: #36574a; background: var(--cbg); color: var(--cink); border-radius: 10px; padding: 12px 12px 14px; display: flex; flex-direction: column; gap: 10px;
+          transition: transform .25s, box-shadow .25s; }
+  .card:hover { transform: translateY(-3px); box-shadow: 0 12px 26px rgba(39,52,64,.10); }
+  .card .m { aspect-ratio: 3 / 2; border-radius: 6px; overflow: hidden; background: #fff; }
+  .card .m img { width: 100%; height: 100% !important; object-fit: cover; }
+  .card strong { font-size: 14px; font-weight: 500; line-height: 1.3; display: flex; justify-content: space-between; gap: 6px; }
+  .card:nth-child(2) { --cbg: #f1eaf4; --cink: #6d5379; }
+  .card:nth-child(3) { --cbg: #e9eff5; --cink: #3f5f7d; }
+  .card:nth-child(4) { --cbg: #f4ece4; --cink: #7a5a3d; }
+  .card:nth-child(5) { --cbg: #eceef2; --cink: #4a5260; }
+
+  .strip-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; padding: 0 8%; }
+  .strip { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 26px 8% 10px; scroll-padding-left: 8%; scrollbar-width: thin; }
+  .strip::-webkit-scrollbar { height: 6px; } .strip::-webkit-scrollbar-thumb { background: #cfc6b9; border-radius: 3px; }
+  .shot { flex: 0 0 min(520px, 80vw); scroll-snap-align: start; }
+  .shot video { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 4px; background: #222; }
+  .shot .t { margin-top: 12px; font-size: 15px; color: var(--ink); display: flex; gap: 8px; align-items: baseline; }
+  .shot .t i { font-style: normal; color: var(--muted); font-size: 13px; }
+  .shot .d { margin-top: 4px; font-size: 13.5px; line-height: 1.5; color: var(--muted); }
+  .shot .tags { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .shot .tags span { font-size: 11.5px; padding: 3px 8px; border-radius: 999px; background: #ebe4d8; color: #5f5a55; }
+  .shot .tags span.rt { background: #dfece5; color: var(--accent-ink); }
+  .strip-ctl { display: flex; gap: 8px; padding-bottom: 20px; }
+  .strip-ctl button { width: 38px; height: 38px; border-radius: 50%; border: 1px solid #cfc6b9; background: transparent; color: var(--ink); cursor: pointer; font-size: 16px; }
+  .strip-ctl button:hover { background: #ebe4d8; }
+
+  /* ---------- cinema: featured task player ---------- */
+  .cinema { color: var(--text); padding: clamp(90px, 12svh, 150px) 0 clamp(70px, 9svh, 110px); }
+  .cinema h2 { color: var(--ink); }
+  .cinema .kick { color: var(--muted); max-width: 760px; margin: 0; font-size: 14px; line-height: 1.6; }
+  .cinema-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; padding: 0 4%; margin-bottom: 34px; }
+  .cinema-ctl { display: flex; gap: 8px; }
+  .cinema-ctl button { width: 42px; height: 42px; border-radius: 50%; border: 1px solid #cfc6b9; background: transparent; color: var(--ink); cursor: pointer; font-size: 15px; transition: background .2s; }
+  .cinema-ctl button:hover { background: #ebe4d8; }
+  .stage { position: relative; margin: 0 4%; aspect-ratio: 16 / 9; max-height: 84svh; border-radius: 6px; overflow: hidden; background: #d9d1c4; box-shadow: 0 24px 60px rgba(39,52,64,.14); }
+  .stage .layer { position: absolute; inset: 0; width: 100%; height: 100% !important; object-fit: cover; opacity: 0; transition: opacity .9s ease; }
+  .stage .layer.on { opacity: 1; }
+  .stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(0,0,0,0) 55%, rgba(0,0,0,.66) 100%); }
+  .stage-cap { position: absolute; left: 3%; bottom: 6%; right: 30%; z-index: 2; }
+  .stage-cap .k { font-size: 13px; color: #c9ced4; letter-spacing: .04em; }
+  .stage-cap h3 { font-size: clamp(26px, 3.2vw, 48px); font-weight: 400; letter-spacing: -.03em; line-height: 1.08; margin: 6px 0 10px; color: #fff; }
+  .stage-cap p { font-size: 15.5px; line-height: 1.55; color: #dfe3e7; max-width: 560px; }
+  .stage-cap .tags { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .stage-cap .tags span { font-size: 12px; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.14); color: #fff; backdrop-filter: blur(6px); }
+  .stage-cap .tags span.rt { background: rgba(63,191,155,.30); }
+  .stage-cap > * { transition: opacity .5s ease, transform .6s cubic-bezier(.2,.7,.2,1); }
+  .stage-cap.swap > * { opacity: 0; transform: translateY(12px); }
+  .stage-count { position: absolute; right: 3%; bottom: 6%; z-index: 2; font-size: 13px; color: #c9ced4; font-variant-numeric: tabular-nums; }
+  .rail { display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: 8px; margin: 14px 4% 0; }
+  .method > *, .result > *, .intro > * { min-width: 0; }
+  /* stage and rail together fit one screen under the nav */
+  .cinema-head, .stage, .rail { width: min(92vw, calc((100svh - 200px) * 16 / 9)); margin-left: auto; margin-right: auto; }
+  .cinema-head { padding: 0; }
+  .stage { max-height: none; }
+  .rail { -webkit-mask-image: linear-gradient(to right, transparent, #000 2%, #000 98%, transparent); mask-image: linear-gradient(to right, transparent, #000 2%, #000 98%, transparent); }
+  .rail button { position: relative; padding: 0; border: 0; background: none; cursor: pointer; text-align: left; color: var(--muted); font: inherit; }
+  .rail img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 3px; opacity: .55; filter: saturate(.7); transition: opacity .3s, filter .3s; }
+  .rail button:hover img { opacity: .8; }
+  .rail button.on img { opacity: 1; filter: none; }
+  .rail .bar { display: block; height: 4px; cursor: pointer; background: #ddd5c8; margin-top: 7px; border-radius: 1px; overflow: hidden; }
+  .rail .bar i { display: block; height: 100%; width: 0; background: var(--accent); }
+  .rail .lab { display: block; font-size: 11.5px; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rail button.on .lab { color: var(--ink); }
+  @media (max-width: 900px) {
+    .rail { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 26%; overflow-x: auto; }
+    .stage-cap { right: 4%; } .stage-cap p { display: none; }
+    .cinema-head { flex-direction: column; align-items: flex-start; }
+  }
+  @media (max-width: 600px) { .stage, .rail { margin-left: 16px; margin-right: 16px; } .cinema-head { padding: 0 16px; } .stage-cap h3 { font-size: 24px; } .stage-cap .tags { display: none; } }
+
+  .method { display: grid; grid-template-columns: 1fr 1.05fr; gap: 64px; align-items: center; margin-top: 30px; }
+  .eq { margin: 24px 0; padding: 6px 22px; background: var(--bg); border-left: 2px solid var(--accent); overflow-x: auto; font-size: 17px; }
+  .diagram svg { width: 100%; height: auto; display: block; }
+  .diagram text { font-family: Arial, Helvetica, sans-serif; }
+
+  .result { display: grid; grid-template-columns: 1fr 1.45fr; gap: 64px; align-items: center; }
+  .result.flip { grid-template-columns: 1.45fr 1fr; }
+  .result.flip .copy { order: 2; }
+  .result figure { background: #fff; border-radius: 8px; padding: 18px; box-shadow: 0 1px 0 var(--line), 0 18px 40px rgba(39,52,64,.06); }
+  .result figure img { width: 100%; height: auto; }
+  .nums { display: flex; gap: 40px; margin-top: 30px; flex-wrap: wrap; }
+  .num b { display: block; font-size: clamp(34px, 3.3vw, 50px); font-weight: 400; letter-spacing: -.04em; color: var(--accent-ink); line-height: 1; }
+  .num > span { display: block; font-size: 13px; color: var(--muted); margin-top: 8px; max-width: 190px; line-height: 1.45; }
+  .num { opacity: 0; transform: translateY(14px); transition: opacity .7s ease, transform .7s cubic-bezier(.2,.7,.2,1); }
+  .num:nth-child(2) { transition-delay: .15s; }
+  .num.in { opacity: 1; transform: none; }
+  .num b { font-variant-numeric: tabular-nums; }
+  .num i { display: block; height: 2px; width: 0; background: var(--accent); margin-top: 12px; transition: width 1.4s cubic-bezier(.2,.7,.2,1) .2s; opacity: .55; }
+  .num.in i { width: 46px; }
+  @media (prefers-reduced-motion: reduce) { .num { opacity: 1; transform: none; } .num i { width: 46px; } }
+
+  .cite-head { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 24px; }
+  .cite-head button { background: none; border: 0; border-bottom: 1px solid currentColor; padding: 0 0 2px; font: inherit; font-size: 13.5px; color: var(--text); cursor: pointer; }
+  pre { margin: 0; background: #f2ece2; border-left: 2px solid #b9ab98; padding: 22px 26px; overflow-x: auto; font: 13px/1.75 ui-monospace, Menlo, Consolas, monospace; color: #4b4441; border-radius: 3px; }
+  footer { padding: 34px 8% 50px; background: var(--bg); color: var(--muted); font-size: 12.5px; }
+
+
+
+  /* ---------- results: one section, four tabs; the look of sunday.ai / dyna.co (stone ground, ink, mono labels) ---------- */
+  .rsec { --stone: #e7e5da; --pale: #f3f1e9; --ink2: #141413; --soft: #6b6a64; --rule: rgba(20,20,19,.12); --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+          --edge: clamp(90px, 12svh, 150px); padding-top: clamp(64px, 9svh, 104px); padding-bottom: clamp(64px, 9svh, 104px); color: var(--ink2); }
+  .eyebrow { font: 500 12px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--soft); margin: 0 0 18px; }
+  .eyebrow::before { content: "[ "; } .eyebrow::after { content: " ]"; }
+  .res-head h2 { font-size: clamp(32px, 3.4vw, 52px); font-weight: 300; letter-spacing: -.035em; line-height: 1.08; color: var(--ink2); margin: 0; max-width: 900px; }
+  .tabs { display: flex; gap: clamp(18px, 3vw, 44px); flex-wrap: wrap; margin: 34px 0 36px; border-bottom: 1px solid var(--rule); position: relative; }
+  .tabs button { font: inherit; font-size: 15px; color: var(--soft); background: none; border: 0; padding: 0 0 14px; cursor: pointer; display: flex; align-items: baseline; gap: 10px; transition: color .3s; white-space: nowrap; }
+  .tabs button .n { font: 500 11px/1 var(--mono); letter-spacing: .06em; }
+  .tabs button:hover, .tabs button[aria-selected="true"] { color: var(--ink2); }
+  .tabs button:focus-visible { outline: 1px solid var(--ink2); outline-offset: 6px; }
+  .tabs .bar { position: absolute; left: 0; bottom: -1px; height: 2px; width: 0; background: var(--ink2); transition: transform .5s cubic-bezier(.2,.7,.2,1), width .5s cubic-bezier(.2,.7,.2,1); }
+  .rsec .res-head { margin-bottom: clamp(28px, 5svh, 48px); }
+  .rsec .result { grid-template-columns: minmax(0, .82fr) minmax(0, 1.5fr); gap: clamp(32px, 4vw, 64px); align-items: start; }
+  .rsec .ph { font-size: clamp(24px, 2.1vw, 32px); font-weight: 300; line-height: 1.15; letter-spacing: -.03em; color: var(--ink2); margin: 0 0 16px; }
+  .rsec .kick { font: 500 11.5px/1.6 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--soft); margin: 0 0 18px; }
+  .rsec .body { font-size: 16px; line-height: 1.65; color: #3a3935; }
+  .rsec .nums { gap: 28px; margin-top: 30px; }
+  .rsec .num b { color: var(--ink2); font-weight: 300; font-size: clamp(32px, 3vw, 44px); letter-spacing: -.04em; }
+  .rsec .num > span { font: 500 11px/1.55 var(--mono); letter-spacing: .04em; text-transform: uppercase; color: var(--soft); max-width: 200px; }
+  .rsec .num i { display: none; }
+  .rsec .viz { background: rgba(255,255,253,.72); border: 1px solid var(--rule); border-radius: 14px; box-shadow: none; padding: 16px; }
+  .rsec .vcap { font-size: 13px; color: var(--soft); }
+  .rsec .renders { gap: 10px; margin-top: 12px; }
+  .rsec .rimg img, .rsec .rimg video { border: 0; border-radius: 8px; aspect-ratio: 16 / 10; }
+  .rsec .rimg figcaption { font-size: 12px; color: var(--soft); line-height: 1.4; margin-top: 6px; }
+  .rsec .rimg.ours figcaption::before, .rsec .rimg.base figcaption::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin: 0 6px 1px 0; vertical-align: middle; }
+  .rsec .rimg.ours figcaption::before { background: #1f8f73; } .rsec .rimg.base figcaption::before { background: #36649a; }
+  .rsec .rnote { font: 500 10.5px/1.6 var(--mono); letter-spacing: .04em; text-transform: uppercase; color: var(--soft); }
+  .rsec .replay { font-family: var(--mono); font-size: 11px; letter-spacing: .04em; }
+  .rsec .renders.r2 .rimg img, .rsec .renders.r2 .rimg video { aspect-ratio: 2 / 1; }
+  .rsec .res-head h2 { font-size: clamp(26px, 2.3vw, 36px); }
+  .rsec .tabs { margin: 22px 0 28px; }
+  .rsec .chart svg { max-height: 380px; font-family: Inter, Arial, sans-serif; }
+  .rsec .viz-sm { margin-top: 26px; padding: 10px; }
+  .rsec .renders.r3.tall .rimg img, .rsec .renders.r3.tall .rimg video { aspect-ratio: 9 / 15; object-position: 50% 60%; }
+  .rsec .renders.r4 .rimg img, .rsec .renders.r4 .rimg video { aspect-ratio: 4 / 3; }
+  @media (max-width: 1120px) { .rsec .result { grid-template-columns: 1fr; } }
+  @media (max-width: 760px) { .tabs { gap: 6px 18px; } .tabs button { font-size: 14px; padding-bottom: 10px; } .tabs .bar { display: none; }
+    .tabs button[aria-selected="true"] { box-shadow: inset 0 -2px 0 var(--ink2); } }
+
+  /* ---------- scroll reveals ---------- */
+  .rv { opacity: 0; transform: translateY(26px); transition: opacity .9s ease, transform 1s cubic-bezier(.2,.7,.2,1); transition-delay: calc(var(--i, 0) * 90ms); }
+  .rv.in { opacity: 1; transform: none; }
+  .rv-fig { clip-path: inset(0 0 100% 0 round 8px); transition: clip-path 1.2s cubic-bezier(.65,0,.25,1) .15s; }
+  .rv-fig img { transform: scale(1.06); transition: transform 1.6s cubic-bezier(.2,.7,.2,1) .15s; }
+  .rv-fig.in { clip-path: inset(0 0 0 0 round 8px); }
+  .rv-fig.in img { transform: none; }
+  .hero-copy, .hero .caption { will-change: transform, opacity; }
+
+  /* ---------- flow diagram ---------- */
+  #flow .pop { opacity: 0; transform: translateY(10px) scale(.96); transform-box: fill-box; transform-origin: center; transition: opacity .5s ease, transform .6s cubic-bezier(.2,.8,.2,1.2); }
+  #flow .st { opacity: 0; transition: opacity .6s ease; }
+  #flow .wire, #flow .draw { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; transition: stroke-dashoffset .8s ease, opacity .25s ease; }
+  #flow .link { opacity: 0; transition: opacity .5s ease; }
+  #flow .dots { opacity: 0; transition: opacity .5s ease 2.6s; }
+  #flow .iter { transform-box: fill-box; transform-origin: left center; transform: scaleX(0); }
+  #flow .conv { transform-box: fill-box; transform-origin: left center; transform: scaleX(1); }
+  #flow.play .pop, #flow.play .st, #flow.play .link, #flow.play .dots { opacity: 1; transform: none; }
+  #flow.play .wire, #flow.play .draw { stroke-dashoffset: 0; opacity: 1; }
+  #flow.play .iter { animation: iter var(--dur, 1s) cubic-bezier(.4,0,.2,1) infinite; animation-delay: 1s; }
+  #flow.play .conv { animation: conv 2.6s ease-out infinite 2.6s; }
+  #flow.play .link { animation: flowdash 1s linear infinite; }
+  #flow.play .glow { animation: glow 2.6s ease-in-out infinite 2.6s; }
+  @keyframes iter { 0% { transform: scaleX(0); opacity: 1; } 80% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
+  @keyframes conv { 0% { transform: scaleX(1); } 15% { transform: scaleX(.42); } 30% { transform: scaleX(.16); } 45% { transform: scaleX(.05); } 60%, 100% { transform: scaleX(.012); } }
+  @keyframes flowdash { to { stroke-dashoffset: -14; } }
+  @keyframes glow { 0%, 100% { fill: #f5efe5; } 50% { fill: #dcefe6; } }
+  #flow .d1 { transition-delay: .05s; } #flow .d2 { transition-delay: .15s; } #flow .d3 { transition-delay: .25s; } #flow .d4 { transition-delay: .35s; }
+  #flow .d5 { transition-delay: .6s; } #flow .d6 { transition-delay: 1.1s; } #flow .d7 { transition-delay: 1.4s; } #flow .d8 { transition-delay: 1.55s; }
+  #flow .d9 { transition-delay: 1.7s; } #flow .d10 { transition-delay: 1.95s; } #flow .d11 { transition-delay: 2.15s; } #flow .d12 { transition-delay: 2.45s; }
+  #flow .s1 { transition-delay: 0s; }
+  @media (prefers-reduced-motion: reduce) {
+    .rv, .rv-fig, .rv-fig img { opacity: 1; transform: none; clip-path: none; }
+    #flow .pop, #flow .st, #flow .link, #flow .dots { opacity: 1; transform: none; } #flow .wire, #flow .draw { stroke-dashoffset: 0; opacity: 1; }
+    #flow .dots { display: none; }
+  }
+
+  /* ---------- animated charts ---------- */
+  .viz { background: #fff; border-radius: 8px; padding: 18px 18px 16px; box-shadow: 0 1px 0 var(--line), 0 18px 40px rgba(39,52,64,.06); }
+  .chart { position: relative; }
+  .chart svg { width: 100%; height: auto; display: block; font-family: Arial, Helvetica, sans-serif; overflow: visible; }
+  .chart .draw { stroke-dasharray: 1; stroke-dashoffset: 1; }
+  .chart svg.go .draw { stroke-dashoffset: 0; transition: stroke-dashoffset var(--t, 1s) cubic-bezier(.45,0,.2,1) var(--d, 0s); }
+  .chart .pop { opacity: 0; transform: scale(0); }
+  .chart svg.go .pop { opacity: 1; transform: none; transition: transform .5s cubic-bezier(.2,.8,.25,1.5) var(--d, 0s), opacity .2s ease var(--d, 0s); }
+  .chart .fade { opacity: 0; }
+  .chart svg.go .fade { opacity: 1; transition: opacity .7s ease var(--d, 0s); }
+  .chart .axes, .chart .panel > rect { opacity: 0; }
+  .chart svg.go .axes, .chart svg.go .panel > rect { opacity: 1; transition: opacity .6s ease; }
+  .chart .playhead { opacity: 0; }
+  .chart svg.go .playhead { animation: playhead var(--t) linear var(--d) forwards; }
+  @keyframes playhead { 0% { opacity: .7; transform: translateX(0); } 96% { opacity: .7; } 100% { opacity: 0; transform: translateX(var(--x)); } }
+  .chart .state { transition: opacity .25s ease; }
+  .chart .krow { cursor: pointer; }
+  .chart .krow:hover text { fill: #0b5e4a; }
+  .replay { position: absolute; top: 4px; right: 0; background: none; border: 0; font: 12px Arial, sans-serif; color: var(--muted); cursor: pointer; padding: 4px 6px; border-radius: 4px; }
+  .replay:hover { background: #f2ece2; color: var(--ink); }
+  .vcap { font-size: 12.5px; line-height: 1.5; color: var(--muted); margin-top: 8px; }
+  .renders { display: grid; gap: 8px; margin-top: 14px; }
+  .renders.r2 { grid-template-columns: 1fr 1fr; } .renders.r3 { grid-template-columns: repeat(3, 1fr); } .renders.r4 { grid-template-columns: repeat(4, 1fr); }
+  .result .rimg { margin: 0; background: none; padding: 0; box-shadow: none; border-radius: 0; }
+  .rimg img, .rimg video { width: 100%; aspect-ratio: 4 / 3; height: auto !important; object-fit: cover; border-radius: 4px; border: 2px solid transparent; background: #eee; }
+  .rimg.ours img, .rimg.ours video { border-color: #147560; } .rimg.base img, .rimg.base video { border-color: #36649a; }
+  .rimg figcaption { font-size: 11.5px; line-height: 1.4; color: var(--muted); margin-top: 5px; }
+  .rnote { font-size: 11.5px; line-height: 1.4; color: var(--muted); margin: 6px 0 0; }
+  @media (max-width: 600px) { .renders.r4 { grid-template-columns: 1fr 1fr; } .viz { padding: 12px; } }
+  @media (prefers-reduced-motion: reduce) {
+    .chart .draw { stroke-dashoffset: 0; } .chart .pop, .chart .fade, .chart .axes, .chart .panel > rect { opacity: 1; transform: none; }
+  }
+  @media (max-width: 1120px) { .chapters { display: none; } .cards { grid-template-columns: repeat(3, minmax(0,1fr)); } }
+  @media (max-width: 900px) {
+    .intro, .method, .result, .result.flip { grid-template-columns: 1fr; gap: 30px; }
+    .result.flip .copy { order: 0; }
+    .brand span { display: none; }
+    .section { padding: 80px 6%; } .strip, .strip-head { padding-left: 6%; padding-right: 6%; }
+  }
+  @media (max-width: 600px) {
+    .nav { padding: 0 16px; height: 64px; } .section { padding: 64px 16px; } .strip, .strip-head { padding-left: 16px; padding-right: 16px; }
+    .cards { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .hero-copy { left: 16px; right: 16px; } .hero .caption { left: 16px; }
+    .hero .by { flex-direction: column; align-items: flex-start; gap: 16px; }
+    .strip-ctl { display: none; }
+  }
+  /* ---------- phones: figures keep a readable size and scroll sideways; a soft right edge says there is more ---------- */
+  .swipe { position: relative; }
+  @media (max-width: 600px) {
+    .eq { padding: 4px 10px; font-size: 13px; margin: 20px 0; }
+    .diagram .swipe, .rsec .chart .cscroll { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+      -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); }
+    .diagram .swipe::-webkit-scrollbar, .rsec .chart .cscroll::-webkit-scrollbar { display: none; }
+    .diagram.at-end .swipe, .rsec .chart.at-end .cscroll { -webkit-mask-image: none; mask-image: none; }
+    .diagram svg { min-width: 540px; }
+    .rsec .chart svg { min-width: 580px; max-height: none; }
+    .rsec .chart[data-chart="residual"] svg, .rsec .chart[data-chart="precond"] svg { min-width: 500px; }
+    .rsec .chart .replay { position: static; display: block; margin: 0 0 0 auto; padding: 12px 4px 8px 16px; font-size: 12px; }
+    .rsec .rnote, .rsec .num > span { font-size: 11.5px; }
+    .rsec .rimg figcaption { font-size: 11.5px; }
+    .rsec .viz { padding: 12px 10px; border-radius: 12px; }
+    .rsec .renders { gap: 8px; }
+    .lg { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+</style>
 </head>
 <body>
-  <h1>ResinSim</h1>
-  <p>Coming soon.</p>
+
+<header class="nav" id="nav">
+  <a class="brand" href="#top" aria-label="Resin home">
+    <svg viewBox="0 0 28 28"><path d="M4 21c4-10 16-10 20 0"/><path d="M8 15c2.5-6 9.5-6 12 0"/><circle cx="14" cy="21" r="1.6" fill="currentColor"/></svg>
+    <b>Resin</b><span>Strongly coupled rigid and deformable bodies</span>
+  </a>
+  <nav class="chapters" id="chapters" aria-label="Page sections">
+    <a href="#overview">Overview</a><a href="#tasks">Tasks</a><a href="#method">Method</a><a href="#residual">Residual</a><a href="#linpoint">Linearization</a><a href="#coupling">Coupling</a><a href="#precond">Solver</a>
+  </nav>
+</header>
+
+<main id="top">
+<section class="hero" aria-labelledby="title">
+  <video autoplay muted loop playsinline poster="media/hero_poster.jpg" src="media/hero.mp4" aria-hidden="true"></video>
+  <div class="hero-copy">
+    <h1 id="title">Resin: Modeling Robotic Manipulation with Strongly Coupled Frictional Dynamics of Articulated Rigid and Deformable Bodies</h1>
+    <div class="by">
+      <p class="authors">Anonymous Authors</p>
+    </div>
+  </div>
+  <p class="caption">One constraint stage, <em>every material</em></p>
+</section>
+
+<section class="section" id="overview">
+  <div class="inner intro">
+    <p class="label">Overview</p>
+    <div>
+      <p class="lead"><strong>Resin</strong> couples a robot and the soft, granular or liquid objects it handles in one problem per time step. Each material keeps the fast GPU solver that suits it; the residual those solvers leave is carried into the coupled solve, so the coupled step stays accurate even when they stop far from convergence.</p>
+      <nav class="cards" aria-label="Explore by chapter">
+        <a class="card" href="#tasks"><span class="m"><img src="media/poster/laundry.jpg" alt="" loading="lazy"></span><strong>Manipulation tasks <span>↗</span></strong></a>
+        <a class="card" href="#method"><span class="m"><img src="media/poster/sand.jpg" alt="" loading="lazy"></span><strong>Two stages, one solve <span>↗</span></strong></a>
+        <a class="card" href="#residual"><span class="m"><img src="media/fig/card_residual.jpg" alt="" loading="lazy"></span><strong>Inexact is enough <span>↗</span></strong></a>
+        <a class="card" href="#linpoint"><span class="m"><img src="media/fig/card_lid.jpg" alt="" loading="lazy"></span><strong>Stable on stiff bodies <span>↗</span></strong></a>
+        <a class="card" href="#precond"><span class="m"><img src="media/fig/card_precond.jpg" alt="" loading="lazy"></span><strong>Scales to 340k DoF <span>↗</span></strong></a>
+      </nav>
+    </div>
+  </div>
+</section>
+
+<section class="cinema" id="tasks">
+  <div class="cinema-head">
+    <div><h2>Many materials, one constraint stage</h2><p class="kick">Granular and plastic media, volumetric solids, cloth, rods and fluid, each advanced by its own free motion solver and coupled to the robot in the same solve.</p></div>
+    <div class="cinema-ctl"><button type="button" data-d="-1" aria-label="Previous task">←</button><button type="button" id="playToggle" aria-label="Pause">❚❚</button><button type="button" data-d="1" aria-label="Next task">→</button></div>
+  </div>
+  <div class="stage" id="stage">
+    <video class="layer on" muted playsinline preload="auto"></video>
+    <video class="layer" muted playsinline preload="auto"></video>
+    <div class="stage-cap" id="stageCap"></div>
+    <div class="stage-count" id="stageCount"></div>
+  </div>
+  <div class="rail" id="rail" role="tablist" aria-label="Tasks"></div>
+</section>
+
+<section class="section" id="method">
+  <div class="inner">
+    <h2>Two stages, one coupled solve</h2>
+    <p class="kick">Free motion per body, in parallel · then every body and contact together</p>
+    <div class="method">
+      <div>
+        <p class="body">The <b>free motion</b> advances every deformable body on its own, with the GPU solver that suits its material, for a fixed number of iterations. The <b>constraint stage</b> then solves one problem for the velocities of all bodies, robots included, and the contact impulses between them.</p>
+        <p class="body">Earlier formulations assume the free motion is exact. Resin does not: the momentum residual \(\mathbf m(\mathbf c)\) the solver leaves enters the coupled problem as a linear term,</p>
+        <div class="eq">\[\min_{\mathbf v}\ \tfrac12\lVert\mathbf v-\mathbf c\rVert_{\mathbf A}^2+\mathbf m(\mathbf c)^{\!\top}(\mathbf v-\mathbf c)+\sum_i\ell_i(\mathbf J_i\mathbf v).\]</div>
+        <p class="body">A deformable solver only has to report its residual and an SPD dynamics matrix. A matrix-free Newton–PCG iteration with a contact-aware block preconditioner solves the problem, and the whole step runs as one CUDA graph.</p>
+      </div>
+      <div class="diagram" aria-label="Diagram of one time step"><div class="swipe">
+        <svg viewBox="0 0 572 404" role="img" id="flow">
+          <defs>
+            <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8a9099"/></marker>
+            <marker id="ahg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1f8f73"/></marker>
+          </defs>
+          <text class="st s1" x="20" y="24" font-size="12" fill="#697887" letter-spacing=".5">FREE MOTION · per body, in parallel</text>
+          <g font-size="14" fill="#273440">
+            <g class="pop d1"><rect x="20" y="38" width="114" height="66" rx="8" fill="#eef1ec"/><text x="77" y="62" text-anchor="middle">VBD</text><text x="77" y="80" text-anchor="middle" font-size="11.5" fill="#697887">solids</text><rect x="36" y="90" width="82" height="3" rx="1.5" fill="#d6dfd8"/><rect class="iter" style="--dur:.9s" x="36" y="90" width="82" height="3" rx="1.5" fill="#36574a"/></g>
+            <g class="pop d2"><rect x="146" y="38" width="114" height="66" rx="8" fill="#f1eaf4"/><text x="203" y="62" text-anchor="middle">PD</text><text x="203" y="80" text-anchor="middle" font-size="11.5" fill="#697887">cloth, rods</text><rect x="162" y="90" width="82" height="3" rx="1.5" fill="#e2d6e7"/><rect class="iter" style="--dur:1.3s" x="162" y="90" width="82" height="3" rx="1.5" fill="#6d5379"/></g>
+            <g class="pop d3"><rect x="272" y="38" width="114" height="66" rx="8" fill="#f4ece4"/><text x="329" y="62" text-anchor="middle">MPM</text><text x="329" y="80" text-anchor="middle" font-size="11.5" fill="#697887">sand, dough</text><rect x="288" y="90" width="82" height="3" rx="1.5" fill="#e8dacb"/><rect class="iter" style="--dur:.7s" x="288" y="90" width="82" height="3" rx="1.5" fill="#7a5a3d"/></g>
+            <g class="pop d4"><rect x="398" y="38" width="122" height="66" rx="8" fill="#e9eff5"/><text x="459" y="62" text-anchor="middle">XPBF</text><text x="459" y="80" text-anchor="middle" font-size="11.5" fill="#697887">fluid</text><rect x="418" y="90" width="82" height="3" rx="1.5" fill="#d3dee9"/><rect class="iter" style="--dur:1.1s" x="418" y="90" width="82" height="3" rx="1.5" fill="#3f5f7d"/></g>
+          </g>
+          <g fill="none" stroke="#8a9099" stroke-width="1.2" marker-end="url(#ah)">
+            <path class="wire d5" id="w1" pathLength="1" d="M77 106 L215 178"/>
+            <path class="wire d5" id="w2" pathLength="1" d="M203 106 L250 178"/>
+            <path class="wire d5" id="w3" pathLength="1" d="M329 106 L290 178"/>
+            <path class="wire d5" id="w4" pathLength="1" d="M459 106 L325 178"/>
+          </g>
+          <g class="st d6" font-size="12" fill="#697887"><text x="20" y="148">residual m(c)</text><text x="20" y="164">matrix A<tspan font-size="9" dy="3">d</tspan></text></g>
+          <rect class="draw d6" pathLength="1" x="20" y="182" width="500" height="112" rx="10" fill="#fffdf9" stroke="#1f8f73" stroke-width="1.6"/>
+          <text class="st d7" x="38" y="208" font-size="12" fill="#0b5e4a" letter-spacing=".5">CONSTRAINT STAGE · one problem for all bodies</text>
+          <g class="link d8" stroke="#1f8f73" stroke-width="1.4" stroke-dasharray="3 4"><line x1="182" y1="250" x2="198" y2="250"/><line x1="342" y1="250" x2="358" y2="250"/></g>
+          <g font-size="13.5" fill="#273440">
+            <g class="pop d7"><rect x="38" y="224" width="144" height="52" rx="7" fill="#f5efe5"/><text x="110" y="246" text-anchor="middle">Robots</text><text x="110" y="264" text-anchor="middle" font-size="11" fill="#697887">kinematic trees</text></g>
+            <g class="pop d8"><rect class="glow" x="198" y="224" width="144" height="52" rx="7" fill="#f5efe5"/><text x="270" y="246" text-anchor="middle">Contacts</text><text x="270" y="264" text-anchor="middle" font-size="11" fill="#697887">frictional, compliant</text></g>
+            <g class="pop d9"><rect x="358" y="224" width="144" height="52" rx="7" fill="#f5efe5"/><text x="430" y="246" text-anchor="middle">Deformables</text><text x="430" y="264" text-anchor="middle" font-size="11" fill="#697887">frozen at free motion</text></g>
+          </g>
+          <path class="wire d10" id="w5" pathLength="1" d="M270 296 L270 336" fill="none" stroke="#8a9099" stroke-width="1.2" marker-end="url(#ah)"/>
+          <g class="pop d11">
+            <rect x="80" y="340" width="380" height="56" rx="8" fill="#273440"/>
+            <text x="270" y="361" text-anchor="middle" font-size="14" fill="#fff">Newton–PCG on the GPU</text>
+            <text x="270" y="378" text-anchor="middle" font-size="11" fill="#fff" opacity=".75">contact-aware block preconditioner · one CUDA graph</text>
+            <rect x="160" y="386" width="220" height="3" rx="1.5" fill="#fff" opacity=".18"/>
+            <rect class="conv" x="160" y="386" width="220" height="3" rx="1.5" fill="#5fd3ad"/>
+          </g>
+          <path class="wire green d12" id="w6" pathLength="1" d="M462 368 H550 V71 H526" fill="none" stroke="#1f8f73" stroke-width="1.3" marker-end="url(#ahg)"/>
+          <g transform="rotate(90 561 226)"><text class="st d12" x="561" y="226" font-size="11.5" fill="#0b5e4a" text-anchor="middle">next step, t + h</text></g>
+          <g class="dots">
+            <circle r="3.2" fill="#36574a"><animateMotion dur="1.6s" repeatCount="indefinite" begin="indefinite"><mpath href="#w1"/></animateMotion></circle>
+            <circle r="3.2" fill="#6d5379"><animateMotion dur="1.6s" repeatCount="indefinite" begin="indefinite"><mpath href="#w2"/></animateMotion></circle>
+            <circle r="3.2" fill="#7a5a3d"><animateMotion dur="1.6s" repeatCount="indefinite" begin="indefinite"><mpath href="#w3"/></animateMotion></circle>
+            <circle r="3.2" fill="#3f5f7d"><animateMotion dur="1.6s" repeatCount="indefinite" begin="indefinite"><mpath href="#w4"/></animateMotion></circle>
+            <circle r="3.2" fill="#273440"><animateMotion dur="1.1s" repeatCount="indefinite" begin="indefinite"><mpath href="#w5"/></animateMotion></circle>
+            <circle r="3.6" fill="#1f8f73"><animateMotion dur="2.6s" repeatCount="indefinite" begin="indefinite"><mpath href="#w6"/></animateMotion></circle>
+          </g>
+        </svg></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section alt rsec rsec0" id="results">
+  <div class="inner">
+    <div class="res-head"><p class="eyebrow">Results</p><h2>Each experiment isolates one choice behind the tasks above.</h2></div>
+    <div class="rpanel result on" id="residual">
+    <div class="copy">
+      <p class="eyebrow">01 · Inexact free motion</p>
+      <h3 class="ph">Inexact free motion, accurate coupled step</h3>
+      <p class="kick">Teddy grasp · VBD and Newton–PCG free motions</p>
+      <p class="body">Carrying the residual keeps the error of a step flat however coarse the free motion is. Without it, the bear slips out of the grasp and the hose never gets onto its fitting.</p>
+      <div class="nums">
+        <div class="num"><b>96×</b><i></i><span>lower error after one VBD sweep (median)</span></div>
+        <div class="num"><b>35<span class="s"> / 35</span></b><i></i><span>hose runs seated with the residual, 0 / 35 without</span></div>
+      </div>
+    </div>
+    <figure class="viz"><div class="chart" data-chart="residual" data-label="One-step error against the free motion gap at four states of a teddy grasp. Hover a state in the key."></div><figcaption class="vcap">One-step error against the free motion gap at four states of a teddy grasp. Hover a state in the key.</figcaption><div class="renders r4"><figure class="rimg base"><img src="media/renders/teddy_noR.jpg?v=5" alt="" loading="lazy" data-clip="media/clips/teddy_noR.mp4?v=5"><figcaption>Teddy, without residual: slips out</figcaption></figure><figure class="rimg ours"><img src="media/renders/teddy_ours.jpg?v=5" alt="" loading="lazy" data-clip="media/clips/teddy_ours.mp4?v=5"><figcaption>Teddy, Resin: held</figcaption></figure><figure class="rimg base"><img src="media/renders/hose_noR.jpg" alt="" loading="lazy" data-clip="media/clips/hose_noR.mp4"><figcaption>Hose, without residual (200 sweeps): stops at the first barb</figcaption></figure><figure class="rimg ours"><img src="media/renders/hose_ours.jpg" alt="" loading="lazy" data-clip="media/clips/hose_ours.mp4"><figcaption>Hose, Resin (1 sweep): seated</figcaption></figure></div><p class="rnote">One VBD sweep per step unless noted · hose played at 2×</p></figure>
+    </div>
+  </div>
+</section>
+
+<section class="section rsec rsec1">
+  <div class="inner">
+    <div class="rpanel result on" id="linpoint">
+    <div class="copy">
+      <p class="eyebrow">02 · Linearization point</p>
+      <h3 class="ph">Linearized at the free motion</h3>
+      <p class="kick">Free spin · lid snap (E = 3 MPa, h = 10 ms)</p>
+      <p class="body">Linearized at the free motion, a spinning bar stays on its reference and a stiff lid snaps on. Linearized at the start velocity, the bar drifts and the lid diverges.</p>
+      <div class="nums">
+        <div class="num"><b>178×</b><i></i><span>more accurate on the spinning bar at h = 1/60 s</span></div>
+        <div class="num"><b class="s">&gt;10<sup style="font-size:.5em">5</sup></b><i></i><span>m/s reached by the start velocity on the lid</span></div>
+      </div>
+    </div>
+    <figure class="viz"><div class="chart" data-chart="linpoint" data-label="Free motion (Resin) against the start velocity as the linearization point; dashed: the exact step."></div><figcaption class="vcap">Free motion (Resin) against the start velocity as the linearization point; dashed: the exact step.</figcaption><div class="renders r4"><figure class="rimg "><img src="media/renders/spin_strobe.jpg" alt="" loading="lazy" data-clip="media/clips/spin_ref.mp4"><figcaption>Spinning soft bar, reference</figcaption></figure><figure class="rimg "><img src="media/renders/spin_tip.jpg" alt="" loading="lazy" data-clip="media/clips/spin_tip.mp4"><figcaption>Its end at 0.73 s: start velocity (blue) behind Resin</figcaption></figure><figure class="rimg ours"><img src="media/renders/lid_ours.jpg" alt="" loading="lazy" data-clip="media/clips/lid_ours.mp4"><figcaption>Lid at 1.88 s, Resin</figcaption></figure><figure class="rimg base"><img src="media/renders/lid_v0.jpg" alt="" loading="lazy" data-clip="media/clips/lid_v0.mp4"><figcaption>Lid at 1.88 s, start velocity</figcaption></figure></div></figure>
+    </div>
+  </div>
+</section>
+
+<section class="section alt rsec rsec2">
+  <div class="inner">
+    <div class="rpanel result on" id="coupling">
+    <div class="copy">
+      <p class="eyebrow">03 · Strong vs. weak coupling</p>
+      <h3 class="ph">Strong coupling holds the grasp</h3>
+      <p class="kick">Franka FR3 · 4 cm soft cube · 1 N per finger · μ = 1</p>
+      <p class="body">Resin holds a grasp at h = 1/60&#8239;s that the ADMM coupling of Newton drops at time steps ten times smaller. Solving the same problem block by block takes two orders of magnitude more iterations.</p>
+      <figure class="viz viz-sm"><div class="chart" data-chart="bgs" data-label="Block Gauss–Seidel on the constraint stage of Resin, over steps of the grasp test."></div><figcaption class="vcap">Block Gauss–Seidel on the constraint stage of Resin, over steps of the grasp test.</figcaption></figure>
+    </div>
+    <figure class="viz"><div class="renders r3 tall"><figure class="rimg base"><img src="media/renders/s1_admm_example.jpg" alt="" loading="lazy" data-clip="media/clips/s1_admm_example.mp4"><figcaption>Newton ADMM<span class="lg">, its example setting</span> (5 iterations, h = 1/120 s): stays on the table</figcaption></figure><figure class="rimg base"><img src="media/renders/s1_admm_best.jpg" alt="" loading="lazy" data-clip="media/clips/s1_admm_best.mp4"><figcaption>Newton ADMM, 25 iterations, h = 1/600 s: lifted, then dropped</figcaption></figure><figure class="rimg ours"><img src="media/renders/s1_ours.jpg" alt="" loading="lazy" data-clip="media/clips/s1_ours.mp4"><figcaption>Resin, h = 1/60 s<span class="lg">, 3.74× real time</span>: lifted and held</figcaption></figure></div><p class="rnote">Same commanded motion for all three · played in real time</p></figure>
+    </div>
+  </div>
+</section>
+
+<section class="section rsec rsec3">
+  <div class="inner">
+    <div class="rpanel result on" id="precond">
+    <div class="copy">
+      <p class="eyebrow">04 · Preconditioner</p>
+      <h3 class="ph">A preconditioner that sees the contacts</h3>
+      <p class="kick">Teddy grasp refined from 1.2k to 340k degrees of freedom</p>
+      <p class="body">The preconditioner includes the curvature of the contacts in its blocks, so PCG iterations barely grow with the mesh.</p>
+      <div class="nums">
+        <div class="num"><b><span class="s">215 → </span>592</b><i></i><span>PCG iterations while the problem grows 275×</span></div>
+        <div class="num"><b>3–7×</b><i></i><span>fewer PCG iterations than Jacobi</span></div>
+      </div>
+    </div>
+    <figure class="viz"><div class="chart" data-chart="precond" data-label="Teddy grasp refined from 1.2k to 340k degrees of freedom; lines are medians over states of the rollout."></div><figcaption class="vcap">Teddy grasp refined from 1.2k to 340k degrees of freedom; lines are medians over states of the rollout.</figcaption><div class="renders r4"><figure class="rimg "><img src="media/renders/teddy_L0.jpg" alt="" loading="lazy" data-clip="media/clips/L0.mp4"><figcaption>1.2k DoF</figcaption></figure><figure class="rimg "><img src="media/renders/teddy_L1.jpg" alt="" loading="lazy" data-clip="media/clips/L1.mp4"><figcaption>7.0k DoF</figcaption></figure><figure class="rimg "><img src="media/renders/teddy_L2.jpg" alt="" loading="lazy" data-clip="media/clips/L2.mp4"><figcaption>47k DoF</figcaption></figure><figure class="rimg "><img src="media/renders/teddy_L3.jpg" alt="" loading="lazy" data-clip="media/clips/L3.mp4"><figcaption>340k DoF</figcaption></figure></div></figure>
+    </div>
+  </div>
+</section>
+
+
+</main>
+<footer>Resin · anonymous project page.</footer>
+
+<script>
+const TASKS = [
+  ["a", "Coin pickup", "coin", "Soft fingertips pick a coin off a table.", ["VBD", "neo-Hookean", "E 10 kPa", "2.05× real time"]],
+  ["b", "Knot tying", "knot", "Two arms tie an overhand knot in a rope.", ["PD", "elastic rod", "1.99× real time"]],
+  ["c", "Sand shoveling", "sand", "A scoop carries sand into a pail held by the other hand.", ["MPM", "Drucker–Prager", "453k DoF"]],
+  ["d", "Dish wiping", "dish", "A sponge folds against a plate as it wipes.", ["VBD", "neo-Hookean", "1.58× real time"]],
+  ["e", "Towel folding", "towel", "Two grippers fold a towel in half.", ["PD", "shell", "2.42× real time"]],
+  ["f", "Lid snapping", "lid", "A finger presses a silicone lid onto a food box, corner by corner.", ["VBD", "E 3 MPa", "1.51× real time"]],
+  ["g", "Battery insertion", "battery", "A battery is pushed against a steel spring into its holder.", ["PD", "E 200 GPa", "3.12× real time"]],
+  ["h", "Hose on a barb", "pipe", "A gripper pushes a silicone hose over a barbed fitting.", ["VBD", "E 2 MPa", "h 20 ms"]],
+  ["i", "Laundry unloading", "laundry", "A mobile humanoid pulls clothes from a washing machine.", ["PD", "shell", "1.32× real time"]],
+  ["j", "Water pouring", "water", "A bottle pours water into a glass.", ["XPBF", "fluid"]],
+  ["k", "Ethernet plugging", "rj45", "The latch clip flexes and snaps as the plug enters its jack.", ["PD", "ARAP + rod", "1.99× real time"]],
+  ["l", "Grocery bagging", "bagging", "A humanoid fills a plastic bag at a shelf.", ["PD", "shell"]],
+  ["m", "Dough rolling", "dough", "Two hands roll out dough with a free-spinning rolling pin.", ["MPM", "von Mises", "1.17× real time"]],
+];
+// featured task player: each task's video plays in full, then cross-fades to the next; the rail shows its progress
+const stage = document.getElementById("stage"), layers = [...stage.querySelectorAll("video")];
+const cap = document.getElementById("stageCap"), count = document.getElementById("stageCount"), rail = document.getElementById("rail");
+const toggle = document.getElementById("playToggle");
+TASKS.forEach(([k, title, file], i) => {
+  const b = document.createElement("button");
+  b.type = "button"; b.setAttribute("role", "tab"); b.setAttribute("aria-label", title);
+  b.innerHTML = `<img src="media/poster/${file}.jpg" alt="" loading="lazy"><span class="bar"><i></i></span><span class="lab">(${k}) ${title}</span>`;
+  b.addEventListener("click", () => show(i));
+  rail.appendChild(b);
+});
+const thumbs = [...rail.children];
+let cur = -1, front = 1, t0 = performance.now(), playing = true, inView = false;
+function show(i) {
+  i = (i + TASKS.length) % TASKS.length;
+  const [k, title, file, desc, tags] = TASKS[i];
+  const next = layers[1 - front], prev = layers[front];
+  next.poster = `media/poster/${file}.jpg`; next.src = `media/video/${file}.mp4`;
+  if (inView && playing) next.play().catch(() => {});
+  next.classList.add("on"); prev.classList.remove("on");
+  setTimeout(() => { if (!prev.classList.contains("on")) prev.pause(); }, 950);
+  const first = cur < 0;
+  front = 1 - front; cur = i; t0 = performance.now();
+  const fill = () => {
+    cap.innerHTML = `<div class="k">(${k})</div><h3>${title}</h3><p>${desc}</p><div class="tags">${tags.map(x => `<span${/real time/.test(x) ? ' class="rt"' : ""}>${x}</span>`).join("")}</div>`;
+    cap.classList.remove("swap");
+  };
+  if (first) fill(); else { cap.classList.add("swap"); setTimeout(fill, 320); }
+  count.textContent = `${String(i + 1).padStart(2, "0")} / ${TASKS.length}`;
+  thumbs.forEach((b, j) => { b.classList.toggle("on", j === i); b.setAttribute("aria-selected", j === i); b.querySelector("i").style.width = j < i ? "100%" : "0"; });
+  // bring the thumbnail into view inside the rail only; scrollIntoView would also scroll the window to the gallery
+  // (on load, and every time a clip ends while the reader is elsewhere on the page)
+  const rb = rail.getBoundingClientRect(), tb = thumbs[i].getBoundingClientRect();
+  const dx = tb.left < rb.left ? tb.left - rb.left : tb.right > rb.right ? tb.right - rb.right : 0;
+  const dy = tb.top < rb.top ? tb.top - rb.top : tb.bottom > rb.bottom ? tb.bottom - rb.bottom : 0;
+  if (dx || dy) rail.scrollBy({ left: dx, top: dy, behavior: first ? "auto" : "smooth" });
+}
+function tick() {
+  const v = layers[front];
+  if (isFinite(v.duration) && v.duration > 0) thumbs[cur].querySelector("i").style.width = (100 * v.currentTime / v.duration).toFixed(1) + "%";
+  requestAnimationFrame(tick);
+}
+layers.forEach(v => v.addEventListener("ended", () => { if (v === layers[front]) show(cur + 1); }));
+document.querySelectorAll(".cinema-ctl button[data-d]").forEach(b => b.addEventListener("click", () => show(cur + +b.dataset.d)));
+// clicking the progress bar under the current thumbnail seeks within its video
+thumbs.forEach((b, i) => b.querySelector(".bar").addEventListener("click", e => {
+  if (i !== cur) return;
+  e.stopPropagation();
+  const r = e.currentTarget.getBoundingClientRect(), v = layers[front];
+  if (isFinite(v.duration)) v.currentTime = v.duration * Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+}));
+toggle.addEventListener("click", () => {
+  playing = !playing; toggle.textContent = playing ? "❚❚" : "▶"; toggle.setAttribute("aria-label", playing ? "Pause" : "Play");
+  playing ? layers[front].play().catch(() => {}) : layers[front].pause();
+});
+new IntersectionObserver(es => es.forEach(e => {
+  inView = e.isIntersecting;
+  if (inView && playing) layers[front].play().catch(() => {}); else layers[front].pause();
+}), { threshold: 0.3 }).observe(stage);
+show(0); requestAnimationFrame(tick);
+
+const nav = document.getElementById("nav"), hero = document.querySelector(".hero");
+const links = [...document.querySelectorAll("#chapters a")];
+function onScroll() {
+  nav.classList.toggle("solid", window.scrollY > hero.offsetHeight - 80);
+  let cur = links[0];
+  for (const a of links) { const s = document.querySelector(a.getAttribute("href")); if (s && s.getBoundingClientRect().top < 140) cur = a; }
+  links.forEach(a => a.classList.toggle("on", a === cur));
+}
+addEventListener("scroll", onScroll, { passive: true }); onScroll();
+
+// numbers count up from zero when they scroll into view (each number in the text, keeping its decimals)
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+function countUp(b) {
+  const nodes = [];
+  // elements with class s (denominators, start values, powers) stay fixed
+  const walk = n => n.nodeType === 3 ? nodes.push(n) : (n.classList?.contains("s") || n.tagName === "SUP" ? 0 : n.childNodes.forEach(walk));
+  walk(b);
+  const jobs = nodes.map(n => ({ n, parts: n.textContent.split(/(\d+(?:\.\d+)?)/) }));
+  const t0 = performance.now(), D = 1500;
+  const ease = x => 1 - Math.pow(1 - x, 3);
+  (function frame(now) {
+    const k = ease(Math.min(1, (now - t0) / D));
+    for (const { n, parts } of jobs)
+      n.textContent = parts.map((p, i) => i % 2 ? (p.includes(".") ? (parseFloat(p) * k).toFixed(p.split(".")[1].length) : Math.round(parseFloat(p) * k)) : p).join("");
+    if (k < 1) requestAnimationFrame(frame);
+  })(t0);
+}
+const numIO = new IntersectionObserver(es => es.forEach(e => {
+  if (!e.isIntersecting) return;
+  numIO.unobserve(e.target);
+  e.target.classList.add("in");
+  if (!reduce) countUp(e.target.querySelector("b"));
+}), { threshold: 0.6 });
+document.querySelectorAll(".num").forEach(n => numIO.observe(n));
+
+// scroll reveals: text blocks rise in with a stagger, figures wipe open
+const REVEAL = [
+  ["#overview .label, #overview .lead, #overview .abstract", "rv"], ["#overview .card", "rv"],
+  [".cinema-head > div", "rv"], [".stage", "rv"],
+  ["#method h2, #method .kick, #method .body, #method .eq, .diagram", "rv"],
+  [".rsec .res-head > *", "rv"], [".rsec .rpanel .copy > *", "rv"], [".rsec .rpanel > .viz", "rv"],
+];
+const revIO = new IntersectionObserver(es => es.forEach(e => {
+  if (!e.isIntersecting) return;
+  (e.target._reveal || e.target).classList.add("in"); revIO.unobserve(e.target);
+}), { threshold: 0.15, rootMargin: "0px 0px -8% 0px" });
+// a fully clipped element never counts as visible, so a wiping figure is watched through a stand-in: its parent
+for (const [sel, cls] of REVEAL) {
+  const groups = new Map();
+  document.querySelectorAll(sel).forEach(el => {
+    const g = el.parentElement; const n = groups.get(g) || 0; groups.set(g, n + 1);
+    el.classList.add(cls); el.style.setProperty("--i", Math.min(n, 8));
+    if (cls === "rv-fig") { const w = document.createElement("span"); w.style.cssText = "position:absolute;inset:0;pointer-events:none"; el.parentElement.style.position = "relative"; el.parentElement.appendChild(w); w._reveal = el; revIO.observe(w); }
+    else revIO.observe(el);
+  });
+}
+
+// flow diagram: build up once, then keep the particles and solver bars running while it is on screen
+const flow = document.getElementById("flow");
+const motions = [...flow.querySelectorAll("animateMotion")];
+let started = false;
+new IntersectionObserver(es => es.forEach(e => {
+  if (e.isIntersecting) {
+    flow.classList.add("play"); flow.unpauseAnimations?.();
+    if (!started) { started = true; motions.forEach((m, i) => setTimeout(() => m.beginElement(), 2600 + i * 180)); }
+  } else if (started) flow.pauseAnimations?.();
+}), { threshold: 0.35 }).observe(flow);
+// phones: the diagram scrolls sideways; drop the soft right edge once the end is in view
+{
+  const sw = flow.parentElement, dg = sw.parentElement;
+  const edge = () => dg.classList.toggle("at-end", sw.scrollLeft + sw.clientWidth >= sw.scrollWidth - 4);
+  sw.addEventListener("scroll", edge, { passive: true }); addEventListener("resize", edge); edge();
+}
+
+// hero: the title drifts up and fades, the footage zooms slightly as the page scrolls away
+const heroVid = document.querySelector(".hero video"), heroCopy = document.querySelector(".hero-copy"), heroCap = document.querySelector(".hero .caption");
+function heroScroll() {
+  if (reduce) return;
+  const k = Math.min(1, scrollY / hero.offsetHeight);
+  heroCopy.style.transform = `translateY(${-k * 70}px)`; heroCopy.style.opacity = Math.max(0, 1 - k * 2.4);
+  heroCap.style.opacity = 0.9 * (1 - k * 2);
+  hero.style.setProperty("--edge", k.toFixed(3));
+}
+addEventListener("scroll", heroScroll, { passive: true }); heroScroll();
+
+
+
+document.addEventListener("DOMContentLoaded", () => {
+  window.renderMathInElement?.(document.body, { delimiters: [{ left: "\\[", right: "\\]", display: true }, { left: "\\(", right: "\\)", display: false }] });
+});
+
+// render thumbnails become their simulation clips once the clip file exists. The clips of one strip form a group
+// that always plays in lockstep: they start together once all can play, loop together when all have ended, stay
+// within one frame of the first clip, and pause together when the strip leaves the screen.
+(function () {
+  const groups = new Map();   // strip -> { vids, expected, visible }
+  document.querySelectorAll(".renders").forEach(strip => {
+    groups.set(strip, { vids: [], expected: strip.querySelectorAll("img[data-clip]").length, visible: false, ready: false });
+  });
+  document.querySelectorAll("img[data-clip]").forEach(img => {
+    const strip = img.closest(".renders"), g = groups.get(strip);
+    fetch(img.dataset.clip, { method: "HEAD" }).then(r => {
+      if (!r.ok) { g.expected--; return; }
+      const v = document.createElement("video");
+      Object.assign(v, { muted: true, loop: false, playsInline: true, preload: "auto", poster: img.src, src: img.dataset.clip });
+      v.setAttribute("muted", ""); v.className = img.className;
+      img.replaceWith(v); g.vids.push(v);
+      v.addEventListener("canplaythrough", () => maybeStart(g), { once: true });
+      v.addEventListener("ended", () => { if (g.vids.every(w => w.ended)) restart(g); });
+    }).catch(() => { g.expected--; });
+  });
+  function allReady(g) { return g.vids.length && g.vids.length === g.expected && g.vids.every(v => v.readyState >= 3); }
+  function restart(g) {
+    if (!g.visible || !allReady(g)) return;
+    g.vids.forEach(v => { v.pause(); v.currentTime = 0; });
+    Promise.all(g.vids.map(v => v.play().catch(() => {}))).then(() => { g.ready = true; });
+  }
+  function maybeStart(g) { if (allReady(g) && g.visible && !g.ready) restart(g); }
+  // drift correction against the first clip of the group
+  function sync() {
+    for (const g of groups.values()) {
+      if (!g.ready || !g.visible || g.vids.length < 2) continue;
+      const m = g.vids[0];
+      if (m.paused) continue;
+      for (const v of g.vids.slice(1)) {
+        if (v.ended && !m.ended) continue;
+        if (Math.abs(v.currentTime - m.currentTime) > 1 / 30) v.currentTime = m.currentTime;
+        if (v.paused && !v.ended) v.play().catch(() => {});
+      }
+    }
+    requestAnimationFrame(sync);
+  }
+  requestAnimationFrame(sync);
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    const g = groups.get(e.target);
+    g.visible = e.isIntersecting && shown(e.target);
+    if (g.visible) { g.ready = false; maybeStart(g); } else { g.vids.forEach(v => v.pause()); g.ready = false; }
+  }), { threshold: 0.4 });
+  groups.forEach((g, strip) => io.observe(strip));
+  // a strip in a hidden result panel stays paused; switching panels starts the strips of the new one
+  function shown(strip) { return true; }
+  function inView(el) { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; }
+  document.addEventListener("panelshown", () => groups.forEach((g, strip) => {
+    const v = shown(strip) && inView(strip);
+    if (v && !g.visible) { g.visible = true; g.ready = false; maybeStart(g); }
+    else if (!v && g.visible) { g.visible = false; g.vids.forEach(x => x.pause()); g.ready = false; }
+  }));
+})();
+</script>
+<script src="charts.js?v=1127m"></script>
 </body>
 </html>
